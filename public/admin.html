@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arrangörspanel & E-post | Föreningens Event</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+    }
+    .stat-val {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin-top: 4px;
+    }
+    .stat-label {
+      font-size: 0.8rem;
+      color: #64748b;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    th {
+      background: #f8fafc;
+      color: #475569;
+      font-weight: 700;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .badge-green { background: #dcfce7; color: #166534; }
+    .badge-gray { background: #f1f5f9; color: #475569; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+    .badge-yellow { background: #fef08a; color: #854d0e; }
+  </style>
+</head>
+<body>
+  <div class="container" style="max-width: 900px;">
+    <!-- Navigation Bar -->
+    <nav class="nav-bar">
+      <a href="index.html" class="nav-link">🎟️ Boka Biljett</a>
+      <a href="scanner.html" class="nav-link">📱 Personalscanner (QR)</a>
+      <a href="admin.html" class="nav-link active">📊 Översikt & E-post</a>
+    </nav>
+
+    <!-- Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+      <div>
+        <h1 style="font-size: 1.6rem; font-weight: 800; color: #0f172a;">Arrangörsöversikt</h1>
+        <p style="color: #64748b; font-size: 0.9rem;">Realtidsstatistik för sålda biljetter, insläppta gäster och matutlämning.</p>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button onclick="generateSampleBooking()" class="btn btn-outline" style="width: auto; padding: 8px 14px; font-size: 0.85rem;">
+          ⚡ Skapa Testgäst
+        </button>
+        <button onclick="resetData()" class="btn btn-outline" style="width: auto; padding: 8px 14px; font-size: 0.85rem; color: #ef4444;">
+          🗑️ Rensa Demo
+        </button>
+      </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Sålda Biljetter</div>
+        <div id="statTickets" class="stat-val">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Swish Intäkter</div>
+        <div id="statRevenue" class="stat-val" style="color: #0b5e9e;">0 kr</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Insläppta (Entré)</div>
+        <div id="statEntered" class="stat-val" style="color: #059669;">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Mat Uthämtad</div>
+        <div id="statFood" class="stat-val" style="color: #ea580c;">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Extra Smörgås</div>
+        <div id="statSandwiches" class="stat-val" style="color: #ca8a04;">0</div>
+      </div>
+    </div>
+
+    <!-- Attendees Table -->
+    <div class="card" style="padding: 20px;">
+      <h3 style="font-size: 1.1rem; color: #1e293b; margin-bottom: 14px;">👥 Gästlista & Checkpoint-status</h3>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Namn</th>
+              <th>Kontakt</th>
+              <th>Val & Pris</th>
+              <th>Entré</th>
+              <th>Mat</th>
+              <th>Länk</th>
+            </tr>
+          </thead>
+          <tbody id="attendeesTableBody">
+            <tr>
+              <td colspan="7" style="text-align: center; color: #94a3b8; padding: 20px;">
+                Inga anmälningar än.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Dispatched Confirmation Emails Log -->
+    <div class="card" style="padding: 20px;">
+      <h3 style="font-size: 1.1rem; color: #1e293b; margin-bottom: 8px;">📬 Skickade Bekräftelse-mail (med QR-kod)</h3>
+      <p style="color: #64748b; font-size: 0.85rem; margin-bottom: 14px;">
+        Här ser du de automatiska bekräftelsemailet som skapas direkt när betalningen via Swish godkänns.
+      </p>
+
+      <div id="emailsContainer">
+        <div style="color: #94a3b8; font-size: 0.85rem; text-align: center; padding: 16px;">
+          Inga mail har skickats än.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    async function loadOverview() {
+      try {
+        const res = await fetch('/api/admin');
+        const data = await res.json();
+
+        // Update stats
+        document.getElementById('statTickets').textContent = data.stats.totalTickets;
+        document.getElementById('statRevenue').textContent = data.stats.totalRevenue + ' kr';
+        document.getElementById('statEntered').textContent = data.stats.totalEntered;
+        document.getElementById('statFood').textContent = data.stats.totalFoodClaimed;
+        document.getElementById('statSandwiches').textContent = data.stats.totalExtraSandwiches;
+
+        // Render attendees table
+        const tbody = document.getElementById('attendeesTableBody');
+        if (!data.tickets || data.tickets.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#94a3b8; padding:20px;">Inga anmälningar än. Boka en biljett på förstasidan!</td></tr>';
+        } else {
+          tbody.innerHTML = data.tickets.map(t => {
+            const entranceBadge = t.entered 
+              ? `<span class="badge badge-green">Insläppt (${formatTime(t.enteredAt)})</span>`
+              : `<span class="badge badge-gray">Ej insläppt</span>`;
+
+            const foodBadge = t.foodClaimed
+              ? `<span class="badge badge-blue">Hämtad (${formatTime(t.foodClaimedAt)})</span>`
+              : `<span class="badge badge-yellow">Ej hämtad</span>`;
+
+            const foodType = t.hasExtraSandwich
+              ? `<span style="font-weight:700; color:#854d0e;">130 kr (inkl smörgås 🥪)</span>`
+              : `100 kr (standard)`;
+
+            return `
+              <tr>
+                <td style="font-family:monospace; font-weight:700;">${t.id}</td>
+                <td><strong>${t.firstName} ${t.lastName}</strong></td>
+                <td>${t.email}<br><small style="color:#64748b;">${t.phone || ''}</small></td>
+                <td>${foodType}</td>
+                <td>${entranceBadge}</td>
+                <td>${foodBadge}</td>
+                <td><a href="/ticket.html?token=${t.token}" target="_blank" style="color:#0b5e9e; text-decoration:none; font-weight:600;">Öppna ↗</a></td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        // Render simulated emails
+        const emailsDiv = document.getElementById('emailsContainer');
+        if (!data.emails || data.emails.length === 0) {
+          emailsDiv.innerHTML = '<div style="color:#94a3b8; font-size:0.85rem; text-align:center; padding:16px;">Inga mail skickade än.</div>';
+        } else {
+          emailsDiv.innerHTML = data.emails.map(e => `
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:16px; margin-bottom:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <div>
+                  <strong>Till:</strong> ${e.recipientName} &lt;${e.to}&gt;<br>
+                  <strong>Ämne:</strong> ${e.subject}
+                </div>
+                <div style="font-size:0.8rem; color:#64748b;">${new Date(e.sentAt).toLocaleTimeString('sv-SE')}</div>
+              </div>
+              <pre style="background:white; border:1px solid #e2e8f0; border-radius:8px; padding:12px; font-size:0.8rem; white-space:pre-wrap; font-family:monospace; color:#334155;">${e.text}</pre>
+            </div>
+          `).join('');
+        }
+
+      } catch (err) {
+        console.error('Error loading admin data:', err);
+      }
+    }
+
+    function formatTime(isoStr) {
+      if (!isoStr) return '';
+      return new Date(isoStr).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // Quick helper to auto-book a sample attendee
+    async function generateSampleBooking() {
+      const names = [
+        { f: 'Erik', l: 'Lindqvist', sandwich: true },
+        { f: 'Sara', l: 'Bergström', sandwich: false },
+        { f: 'Johan', l: 'Ekström', sandwich: true },
+        { f: 'Karin', l: 'Nilsson', sandwich: false }
+      ];
+      const pick = names[Math.floor(Math.random() * names.length)];
+      const rand = Math.floor(Math.random() * 899 + 100);
+
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          firstName: pick.f,
+          lastName: pick.l,
+          email: `${pick.f.toLowerCase()}.${pick.l.toLowerCase()}${rand}@example.se`,
+          phone: `070${rand}1234`,
+          hasExtraSandwich: pick.sandwich
+        })
+      });
+      const data = await res.json();
+      if (data.orderId) {
+        // simulate instant Swish success
+        await fetch(`/api/simulate?orderId=${data.orderId}`, { method: 'POST' });
+        loadOverview();
+      }
+    }
+
+    async function resetData() {
+      if (!confirm('Vill du verkligen rensa all demodata?')) return;
+      await fetch('/api/admin', { method: 'POST' });
+      loadOverview();
+    }
+
+    loadOverview();
+    setInterval(loadOverview, 4000); // Poll overview every 4s
+  </script>
+</body>
+</html>

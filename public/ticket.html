@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Digital Biljett | Föreningens Event</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body style="background: #f1f5f9;">
+  <div class="container" style="max-width: 480px;">
+    
+    <div style="text-align: center; margin-bottom: 20px;">
+      <a href="index.html" style="text-decoration: none; color: #0b5e9e; font-size: 0.9rem; font-weight: 600;">
+        ← Tillbaka till bokningssidan
+      </a>
+    </div>
+
+    <div id="loading" class="card" style="text-align: center; padding: 40px;">
+      <div class="swish-spinner"></div>
+      <p style="color: #64748b; margin-top: 10px;">Laddar biljett...</p>
+    </div>
+
+    <div id="ticketContainer" class="ticket-card" style="display: none; background: #fff;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 16px;">
+        <span class="event-badge" style="margin: 0;">FÖRENINGENS BILJETT</span>
+        <span style="font-size: 0.85rem; font-weight: 700; color: #0b5e9e;">BETALD VIA SWISH</span>
+      </div>
+
+      <h2 id="holderName" style="font-size: 1.6rem; margin-bottom: 4px; color: #0f172a;"></h2>
+      <div id="ticketId" style="font-family: monospace; color: #64748b; font-size: 0.95rem; margin-bottom: 16px;"></div>
+
+      <!-- Scannable QR code -->
+      <div class="qr-wrapper" style="background: white; border: 2px solid #0f172a;">
+        <img id="qrImage" src="" alt="Biljett QR" style="width: 240px; height: 240px;">
+      </div>
+
+      <p style="font-size: 0.85rem; color: #475569; margin-bottom: 20px;">
+        Håll upp denna QR-kod vid <strong>Entrén</strong> och vid <strong>Matutlämningen</strong>.
+      </p>
+
+      <!-- Ticket Items & Status -->
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; text-align: left; font-size: 0.9rem;">
+        <div style="margin-bottom: 8px;">
+          <strong>Event:</strong> Föreningens Festkväll 2026
+        </div>
+        <div style="margin-bottom: 8px;">
+          <strong>Matval:</strong> <span id="foodChoice"></span>
+        </div>
+        <div style="margin-bottom: 8px;">
+          <strong>Belopp betalt:</strong> <span id="amountPaid"></span> SEK
+        </div>
+
+        <hr style="margin: 12px 0; border: none; border-top: 1px dashed #cbd5e1;">
+
+        <!-- Live Status Indicators -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <span>🚪 <strong>Entréstatus:</strong></span>
+          <span id="entranceStatus" class="alert-badge green">Ej scannad än</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span>🍽️ <strong>Matstatus:</strong></span>
+          <span id="foodStatus" class="alert-badge green">Ej uthämtad än</span>
+        </div>
+      </div>
+
+      <div style="margin-top: 24px; display: flex; gap: 10px;">
+        <button onclick="window.print()" class="btn btn-outline" style="flex: 1;">🖨️ Spara som PDF</button>
+        <button onclick="location.reload()" class="btn btn-primary" style="flex: 1;">🔄 Uppdatera Status</button>
+      </div>
+    </div>
+
+    <div id="errorCard" class="card" style="display: none; text-align: center; color: #ef4444;">
+      <h3>Kunde inte hitta biljetten</h3>
+      <p style="color: #64748b; margin-top: 8px;">Kontrollera att länken eller QR-koden är korrekt.</p>
+    </div>
+
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const token = urlParams.get('token');
+
+    async function loadTicket() {
+      if (!token) {
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('errorCard').style.display = 'block';
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/tickets?token=${encodeURIComponent(token)}`);
+        if (!res.ok) throw new Error('Ticket not found');
+
+        const { ticket } = await res.json();
+        
+        document.getElementById('holderName').textContent = `${ticket.firstName} ${ticket.lastName}`;
+        document.getElementById('ticketId').textContent = `ID: ${ticket.id} (${ticket.token})`;
+        document.getElementById('qrImage').src = ticket.qrDataUrl;
+        document.getElementById('amountPaid').textContent = ticket.totalAmount;
+
+        const foodText = ticket.hasExtraSandwich
+          ? 'Inträde + Mat + Extra Smörgås 🥪'
+          : 'Inträde + Mat (Standard)';
+        document.getElementById('foodChoice').textContent = foodText;
+
+        // Entrance Status
+        const entranceEl = document.getElementById('entranceStatus');
+        if (ticket.entered) {
+          const t = new Date(ticket.enteredAt).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
+          entranceEl.textContent = `Insläppt kl ${t}`;
+          entranceEl.style.background = '#0b5e9e';
+        } else {
+          entranceEl.textContent = 'Giltig (Ej scannad)';
+          entranceEl.style.background = '#10b981';
+        }
+
+        // Food Status
+        const foodEl = document.getElementById('foodStatus');
+        if (ticket.foodClaimed) {
+          const t = new Date(ticket.foodClaimedAt).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
+          foodEl.textContent = `Maten hämtad kl ${t}`;
+          foodEl.style.background = '#64748b';
+        } else {
+          foodEl.textContent = 'Redo att hämtas';
+          foodEl.style.background = '#10b981';
+        }
+
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('ticketContainer').style.display = 'block';
+
+      } catch (err) {
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('errorCard').style.display = 'block';
+      }
+    }
+
+    loadTicket();
+  </script>
+</body>
+</html>
