@@ -1,5 +1,17 @@
 const store = require('../lib/store');
 
+function parseBody(req) {
+  if (!req.body) return {};
+  if (Buffer.isBuffer(req.body)) {
+    try { return JSON.parse(req.body.toString('utf8')); } catch (e) { return {}; }
+  }
+  if (typeof req.body === 'object') return req.body;
+  if (typeof req.body === 'string') {
+    try { return JSON.parse(req.body); } catch (e) { return {}; }
+  }
+  return {};
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -14,7 +26,8 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const { token, checkpoint, staffName } = req.body || {};
+    const body = parseBody(req);
+    const { token, checkpoint, staffName } = body;
 
     if (!token) {
       return res.status(400).json({ error: 'Ingen QR-kod angiven.' });
@@ -33,16 +46,20 @@ module.exports = async (req, res) => {
       cleanToken = cleanToken.split('/ticket/').pop().split('?')[0];
     }
 
-    let ticket = store.getTicketByToken(cleanToken) || store.getTicketById(cleanToken);
+    const ticket = store.getTicketByToken(cleanToken);
 
+    // 1. INVALID TICKET
     if (!ticket) {
-      store.addScanLog({
-        success: false,
+      const logEntry = {
         token: cleanToken,
         checkpoint,
         staffName: staffName || 'Personal',
-        reason: 'TICKET_NOT_FOUND'
-      });
+        status: 'INVALID',
+        result: 'REJECTED',
+        reason: 'Ticket not found',
+        timestamp: new Date().toISOString()
+      };
+      store.addScanLog(logEntry);
 
       return res.status(404).json({
         success: false,
@@ -54,30 +71,30 @@ module.exports = async (req, res) => {
       });
     }
 
-    const now = new Date();
-    const formattedTime = now.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
-
-    // --- CHECKPOINT: ENTRÉ ---
+    // 2. ENTRANCE STATION LOGIC
     if (checkpoint === 'entrance') {
       if (ticket.entered) {
-        const prevTime = new Date(ticket.enteredAt).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
-        
-        store.addScanLog({
-          success: false,
+        // Repeated entrance attempt -> WARNING/RED
+        const logEntry = {
           ticketId: ticket.id,
+          token: ticket.token,
           attendee: `${ticket.firstName} ${ticket.lastName}`,
           checkpoint: 'entrance',
-          staffName: staffName || 'Entrépersonal',
-          reason: 'ALREADY_ENTERED'
-        });
+          staffName: staffName || 'Entrévärd',
+          status: 'ALREADY_ENTERED',
+          result: 'REJECTED',
+          timestamp: new Date().toISOString()
+        };
+        store.addScanLog(logEntry);
 
+        const enteredTime = new Date(ticket.enteredAt).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
         return res.status(200).json({
           success: false,
           status: 'ALREADY_ENTERED',
           color: 'red',
-          sound: 'error',
+          sound: 'warning',
           title: 'NEKAD: REDAN INSLÄPPT!',
-          message: `${ticket.firstName} ${ticket.lastName} släpptes redan in kl ${prevTime}!`,
+          message: `${ticket.firstName} ${ticket.lastName} checkade redan in kl ${enteredTime}!`,
           ticket: {
             id: ticket.id,
             name: `${ticket.firstName} ${ticket.lastName}`,
@@ -86,19 +103,19 @@ module.exports = async (req, res) => {
         });
       }
 
-      // First time entrance: APPROVE
-      store.updateTicket(ticket.id, {
-        entered: true,
-        enteredAt: now.toISOString()
-      });
-
-      store.addScanLog({
-        success: true,
+      // First time entry -> APPROVED/GREEN
+      store.markEntered(ticket.token);
+      const logEntry = {
         ticketId: ticket.id,
+        token: ticket.token,
         attendee: `${ticket.firstName} ${ticket.lastName}`,
         checkpoint: 'entrance',
-        staffName: staffName || 'Entrépersonal'
-      });
+        staffName: staffName || 'Entrévärd',
+        status: 'APPROVED',
+        result: 'GRANTED',
+        timestamp: new Date().toISOString()
+      };
+      store.addScanLog(logEntry);
 
       return res.status(200).json({
         success: true,
@@ -106,38 +123,40 @@ module.exports = async (req, res) => {
         color: 'green',
         sound: 'success',
         title: 'GODKÄND - VÄLKOMMEN IN!',
-        message: `${ticket.firstName} ${ticket.lastName} är nu insläppt (kl ${formattedTime}).`,
+        message: `${ticket.firstName} ${ticket.lastName}`,
         ticket: {
           id: ticket.id,
           name: `${ticket.firstName} ${ticket.lastName}`,
-          hasExtraSandwich: ticket.hasExtraSandwich,
-          enteredAt: now.toISOString()
+          hasExtraSandwich: ticket.hasExtraSandwich
         }
       });
     }
 
-    // --- CHECKPOINT: MAT & KÖK ---
+    // 3. FOOD STATION LOGIC
     if (checkpoint === 'food') {
-      // "OPS! If the stuff scans code once again it shall be red so they know that they 've already got their food."
       if (ticket.foodClaimed) {
-        const prevTime = new Date(ticket.foodClaimedAt).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
-
-        store.addScanLog({
-          success: false,
+        // Repeated food collection -> VIVID RED ALERT
+        const logEntry = {
           ticketId: ticket.id,
+          token: ticket.token,
           attendee: `${ticket.firstName} ${ticket.lastName}`,
           checkpoint: 'food',
-          staffName: staffName || 'Kökspersonal',
-          reason: 'FOOD_ALREADY_CLAIMED'
-        });
+          staffName: staffName || 'Köksansvarig',
+          status: 'FOOD_ALREADY_CLAIMED',
+          result: 'REJECTED',
+          timestamp: new Date().toISOString()
+        };
+        store.addScanLog(logEntry);
 
+        const claimedTime = new Date(ticket.foodClaimedAt).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
         return res.status(200).json({
           success: false,
           status: 'FOOD_ALREADY_CLAIMED',
           color: 'red',
-          sound: 'alarm',
+          sound: 'buzzer_alert',
+          alertLevel: 'CRITICAL',
           title: 'OPS! MATEN ÄR REDAN UTHÄMTAD!',
-          message: `${ticket.firstName} ${ticket.lastName} HÄMTADE REDAN SIN MAT kl ${prevTime}! Ge INTE ut mer mat.`,
+          message: `${ticket.firstName} ${ticket.lastName} HÄMTADE REDAN SIN MAT kl ${claimedTime}! Ge INTE ut mer mat.`,
           ticket: {
             id: ticket.id,
             name: `${ticket.firstName} ${ticket.lastName}`,
@@ -147,42 +166,43 @@ module.exports = async (req, res) => {
         });
       }
 
-      // First time food: APPROVE
-      store.updateTicket(ticket.id, {
-        foodClaimed: true,
-        foodClaimedAt: now.toISOString()
-      });
-
-      store.addScanLog({
-        success: true,
+      // First time food collection -> APPROVED/GREEN with sandwich info
+      store.markFoodClaimed(ticket.token);
+      const logEntry = {
         ticketId: ticket.id,
+        token: ticket.token,
         attendee: `${ticket.firstName} ${ticket.lastName}`,
         checkpoint: 'food',
-        staffName: staffName || 'Kökspersonal'
-      });
-
-      const foodSummary = ticket.hasExtraSandwich
-        ? '1x Varmrätt / Standardmat + 1x EXTRA SMÖRGÅS 🥪'
-        : '1x Varmrätt / Standardmat (Ingen extra smörgås)';
+        staffName: staffName || 'Köksansvarig',
+        status: 'FOOD_APPROVED',
+        result: 'GRANTED',
+        extraSandwichGiven: ticket.hasExtraSandwich,
+        timestamp: new Date().toISOString()
+      };
+      store.addScanLog(logEntry);
 
       return res.status(200).json({
         success: true,
         status: 'APPROVED',
         color: 'green',
         sound: 'success',
-        title: 'GODKÄND - LÄMNA UT MAT!',
-        foodSummary,
-        message: `Lämna ut till ${ticket.firstName} ${ticket.lastName}:`,
-        hasExtraSandwich: ticket.hasExtraSandwich,
+        title: 'MATUTLÄMNING GODKÄND! 🍽️',
+        message: `${ticket.firstName} ${ticket.lastName}`,
+        foodSummary: `1x Varmrätt / Standardmat${ticket.hasExtraSandwich ? ' + 1x EXTRA SMÖRGÅS 🥪' : ''}`,
+        foodDetails: {
+          standardMeal: '1x Varmrätt / Standardmat',
+          extraSandwich: ticket.hasExtraSandwich ? '1x EXTRA SMÖRGÅS 🥪' : 'Ingen extra smörgås',
+          hasExtraSandwich: ticket.hasExtraSandwich
+        },
         ticket: {
           id: ticket.id,
           name: `${ticket.firstName} ${ticket.lastName}`,
-          hasExtraSandwich: ticket.hasExtraSandwich,
-          foodClaimedAt: now.toISOString()
+          hasExtraSandwich: ticket.hasExtraSandwich
         }
       });
     }
 
+    return res.status(400).json({ error: 'Okänt fel' });
   } catch (err) {
     console.error('Scan error:', err);
     return res.status(500).json({ error: err.message });

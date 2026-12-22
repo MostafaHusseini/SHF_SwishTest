@@ -2,9 +2,32 @@ const store = require('../lib/store');
 const { finalizePaidOrder } = require('../lib/swish');
 
 function getBaseUrl(req) {
-  const protocol = req.headers['x-forwarded-proto'] || 'http';
-  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  const headers = req.headers || {};
+  const protocol = headers['x-forwarded-proto'] || 'https';
+  const host = headers['x-forwarded-host'] || headers.host || 'shf-swish-test.vercel.app';
   return `${protocol}://${host}`;
+}
+
+function parseQuery(req) {
+  if (req.query && typeof req.query === 'object') return req.query;
+  try {
+    const url = new URL(req.url, 'http://localhost');
+    return Object.fromEntries(url.searchParams);
+  } catch (e) {
+    return {};
+  }
+}
+
+function parseBody(req) {
+  if (!req.body) return {};
+  if (Buffer.isBuffer(req.body)) {
+    try { return JSON.parse(req.body.toString('utf8')); } catch (e) { return {}; }
+  }
+  if (typeof req.body === 'object') return req.body;
+  if (typeof req.body === 'string') {
+    try { return JSON.parse(req.body); } catch (e) { return {}; }
+  }
+  return {};
 }
 
 module.exports = async (req, res) => {
@@ -21,7 +44,10 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const orderId = req.query.orderId || req.body?.orderId;
+    const query = parseQuery(req);
+    const body = parseBody(req);
+    const orderId = query.orderId || body.orderId;
+
     if (!orderId) {
       return res.status(400).json({ error: 'orderId saknas' });
     }
@@ -31,19 +57,17 @@ module.exports = async (req, res) => {
       return res.status(404).json({ error: 'Beställningen hittades inte' });
     }
 
-    if (order.status === 'PAID') {
-      const ticket = store.getTicketByOrderId(order.id);
-      return res.status(200).json({ success: true, message: 'Redan betald', ticket });
-    }
-
+    // Finalize payment and generate ticket
     const ticket = await finalizePaidOrder(order, getBaseUrl(req));
+
     return res.status(200).json({
       success: true,
-      message: 'Swish-betalning simulerad och godkänd!',
+      message: 'Swish-betalning simulerad och godkänd i Sandbox!',
+      orderId: order.id,
       ticket
     });
   } catch (err) {
-    console.error('Simulate error:', err);
+    console.error('Simulation error:', err);
     return res.status(500).json({ error: err.message });
   }
 };

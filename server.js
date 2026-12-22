@@ -33,13 +33,17 @@ app.get('/ticket', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'ticket.html'));
 });
 
-// Start Server
-app.listen(PORT, () => {
-  console.log(`=================================================`);
-  console.log(`  Förening Swish Booking & QR System (Vercel Ready)`);
-  console.log(`  Local server: http://localhost:${PORT}`);
-  console.log(`  - Bokning:  http://localhost:${PORT}`);
-  console.log(`  - Scanner:  http://localhost:${PORT}/scanner.html`);
-  console.log(`  - Admin:    http://localhost:${PORT}/admin.html`);
-  console.log(`=================================================`);
-});
+// Start Server locally if run directly
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`=================================================`);
+    console.log(`  Förening Swish Booking & QR System (Vercel Ready)`);
+    console.log(`  Local server: http://localhost:${PORT}`);
+    console.log(`  - Bokning:  http://localhost:${PORT}`);
+    console.log(`  - Scanner:  http://localhost:${PORT}/scanner.html`);
+    console.log(`  - Admin:    http://localhost:${PORT}/admin.html`);
+    console.log(`=================================================`);
+  });
+}
+
+module.exports = app;

@@ -2,9 +2,32 @@ const store = require('../lib/store');
 const { createPaymentRequest } = require('../lib/swish');
 
 function getBaseUrl(req) {
-  const protocol = req.headers['x-forwarded-proto'] || 'http';
-  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  const headers = req.headers || {};
+  const protocol = headers['x-forwarded-proto'] || 'https';
+  const host = headers['x-forwarded-host'] || headers.host || 'shf-swish-test.vercel.app';
   return `${protocol}://${host}`;
+}
+
+function parseQuery(req) {
+  if (req.query && typeof req.query === 'object') return req.query;
+  try {
+    const url = new URL(req.url, 'http://localhost');
+    return Object.fromEntries(url.searchParams);
+  } catch (e) {
+    return {};
+  }
+}
+
+function parseBody(req) {
+  if (!req.body) return {};
+  if (Buffer.isBuffer(req.body)) {
+    try { return JSON.parse(req.body.toString('utf8')); } catch (e) { return {}; }
+  }
+  if (typeof req.body === 'object') return req.body;
+  if (typeof req.body === 'string') {
+    try { return JSON.parse(req.body); } catch (e) { return {}; }
+  }
+  return {};
 }
 
 module.exports = async (req, res) => {
@@ -17,9 +40,12 @@ module.exports = async (req, res) => {
     return res.status(200).end();
   }
 
+  const query = parseQuery(req);
+  const body = parseBody(req);
+
   // GET: Check order status
   if (req.method === 'GET') {
-    const orderId = req.query.orderId || req.query.id;
+    const orderId = query.orderId || query.id;
     if (!orderId) {
       return res.status(400).json({ error: 'orderId saknas' });
     }
@@ -36,7 +62,7 @@ module.exports = async (req, res) => {
   // POST: Create new order
   if (req.method === 'POST') {
     try {
-      const { firstName, lastName, email, phone, hasExtraSandwich } = req.body || {};
+      const { firstName, lastName, email, phone, hasExtraSandwich } = body;
 
       if (!firstName || !lastName || !email) {
         return res.status(400).json({ error: 'Förnamn, efternamn och e-post är obligatoriska.' });
