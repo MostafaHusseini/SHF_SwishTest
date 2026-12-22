@@ -1,14 +1,3 @@
 {
-  "version": 2,
-  "public": true,
-  "routes": [
-    {
-      "src": "/api/(.*)",
-      "dest": "/api/$1"
-    },
-    {
-      "src": "/(.*)",
-      "dest": "/public/$1"
-    }
-  ]
+  "cleanUrls": true
 }
