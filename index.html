@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Anmälan & Biljett | Föreningens Event & Mat</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Navigation Bar for Demo -->
+    <nav class="nav-bar">
+      <a href="index.html" class="nav-link active">🎟️ Boka Biljett</a>
+      <a href="scanner.html" class="nav-link">📱 Personalscanner (QR)</a>
+      <a href="admin.html" class="nav-link">📊 Översikt & E-post</a>
+    </nav>
+
+    <!-- Event Header / Invitation (Luma style) -->
+    <header class="event-header">
+      <span class="event-badge">Föreningens Event & Middag</span>
+      <h1 class="event-title">Välkommen till Föreningens Festkväll</h1>
+      <p style="color: #cbd5e1; font-size: 1.05rem;">
+        Köp din biljett och säkra din matportion. Efter genomförd Swish-betalning får du en personlig QR-kod för inträde och mat!
+      </p>
+
+      <div class="event-meta">
+        <div class="meta-item">
+          <span>📅</span> <strong>Lördag 15 Mars 2026, kl. 18:00 - 23:00</strong>
+        </div>
+        <div class="meta-item">
+          <span>📍</span> <strong>Föreningslokalen, Storgatan 12, Stockholm</strong>
+        </div>
+        <div class="meta-item">
+          <span>💳</span> <strong>Swish-betalning (Sandbox / Testläge aktiverat)</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Registration Section -->
+    <main id="bookingSection" class="card">
+      <h2 class="card-title">📝 Anmälan & Biljettköp</h2>
+
+      <form id="orderForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="firstName">Förnamn *</label>
+            <input type="text" id="firstName" required placeholder="t.ex. Anna">
+          </div>
+          <div class="form-group">
+            <label for="lastName">Efternamn *</label>
+            <input type="text" id="lastName" required placeholder="t.ex. Andersson">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="email">E-postadress *</label>
+          <input type="email" id="email" required placeholder="anna.andersson@example.se">
+          <small style="color: #64748b; font-size: 0.8rem;">Hit skickas din biljett och QR-kod automatiskt.</small>
+        </div>
+
+        <div class="form-group">
+          <label for="phone">Mobilnummer för Swish *</label>
+          <input type="tel" id="phone" required placeholder="070 123 45 67">
+        </div>
+
+        <!-- Ticket & Food Selection -->
+        <div class="ticket-selector">
+          <div class="ticket-item">
+            <div class="ticket-info">
+              <h4>🎟️ Inträde + Middag (Standard)</h4>
+              <p>Inkluderar fullt inträde till eventet samt en komplett varm matportion.</p>
+            </div>
+            <div class="ticket-price">100 SEK</div>
+          </div>
+
+          <!-- Addon for Extra Sandwich -->
+          <label class="addon-box" for="extraSandwich">
+            <input type="checkbox" id="extraSandwich" class="addon-checkbox">
+            <div>
+              <strong style="color: #166534; font-size: 0.95rem;">🥪 Lägg till en Extra Smörgås (+30 SEK)</strong>
+              <p style="color: #15803d; font-size: 0.85rem; margin-top: 2px;">
+                Vill du ha lite extra mättnad under kvällen? Lägg till vår populära hembakade smörgås.
+              </p>
+            </div>
+          </label>
+        </div>
+
+        <!-- Dynamic Total Calculation -->
+        <div class="total-bar">
+          <div>
+            <div style="font-size: 0.85rem; color: #64748b;">Totalt att betala:</div>
+            <div id="breakdownText" style="font-size: 0.9rem; color: #334155;">100 SEK (Inträde & Mat)</div>
+          </div>
+          <div id="totalDisplay" class="total-amount">100 SEK</div>
+        </div>
+
+        <!-- Pay Button -->
+        <button type="submit" id="payButton" class="btn btn-swish">
+          <span>Betala med Swish</span>
+          <span id="btnAmount">100 SEK</span> →
+        </button>
+      </form>
+    </main>
+
+    <!-- Success & Ticket Generated Card (Initially Hidden) -->
+    <section id="successSection" class="card" style="display: none;">
+      <div style="text-align: center;">
+        <div style="font-size: 3rem; margin-bottom: 8px;">🎉</div>
+        <h2 style="font-size: 1.6rem; color: #065f46; margin-bottom: 6px;">Betalning Mottagen & Godkänd!</h2>
+        <p style="color: #475569; font-size: 0.95rem;">
+          Tack! Din Swish-betalning har bekräftats och din biljett har skapats. En bekräftelse har skickats till din e-post.
+        </p>
+
+        <div class="ticket-card" style="margin-top: 24px;">
+          <span class="event-badge" id="ticketBadge">FÖRENINGENS EVENTBILJETT</span>
+          <h3 id="ticketHolderName" style="font-size: 1.4rem; margin: 8px 0;"></h3>
+          <div id="ticketIdTag" style="font-family: monospace; color: #64748b; font-size: 0.9rem;"></div>
+
+          <div class="qr-wrapper">
+            <img id="ticketQrImage" src="" alt="Biljett QR-kod">
+          </div>
+
+          <div style="background: #f1f5f9; padding: 12px; border-radius: 10px; font-size: 0.9rem; margin-top: 10px; text-align: left;">
+            <div><strong>📋 Vad som ingår:</strong></div>
+            <div id="ticketIncludes" style="margin-top: 4px; color: #334155;"></div>
+            <div style="margin-top: 6px;"><strong>💳 Betalt:</strong> <span id="ticketAmountPaid"></span> SEK via Swish</div>
+          </div>
+
+          <div style="margin-top: 20px; display: flex; gap: 10px;">
+            <a id="openTicketPageBtn" href="#" target="_blank" class="btn btn-outline">🔗 Öppna Biljettsida</a>
+            <button onclick="window.print()" class="btn btn-primary">🖨️ Skriv ut / Spara</button>
+          </div>
+        </div>
+
+        <button onclick="resetOrderFlow()" class="btn btn-outline" style="margin-top: 20px;">
+          ➕ Gör en ny anmälan
+        </button>
+      </div>
+    </section>
+
+    <!-- Swish Payment Modal (Sandbox Demo) -->
+    <div id="swishModal" class="modal-overlay" style="display: none;">
+      <div class="modal-content">
+        <div class="swish-logo-header">
+          <svg width="32" height="32" viewBox="0 0 100 100" fill="none">
+            <circle cx="50" cy="50" r="48" fill="#0b5e9e"/>
+            <path d="M30 50 Q50 20 70 50 Q50 80 30 50" stroke="#ffffff" stroke-width="8" fill="none"/>
+          </svg>
+          <span>Swish Betalning</span>
+        </div>
+
+        <div style="font-size: 0.9rem; color: #475569; margin-bottom: 12px;">
+          <strong>Mottagare:</strong> Föreningen (Testnummer 123 118 1189)<br>
+          <strong>Belopp:</strong> <span id="modalAmount">100</span> SEK
+        </div>
+
+        <div class="swish-spinner"></div>
+        <div style="font-weight: 600; color: #1e293b; margin-bottom: 4px;">Väntar på Swish-betalning...</div>
+        <div style="font-size: 0.85rem; color: #64748b;">
+          I mobilen öppnas Swish automatiskt. För detta demotest, klicka på knappen nedan för att simulera godkännande i Swish:
+        </div>
+
+        <!-- 1-Click Sandbox Payment Simulator -->
+        <button id="simulateSwishBtn" class="btn btn-primary" style="margin-top: 18px; background: #0b5e9e;">
+          ⚡ Godkänn Betalning (Simulera Swish-app)
+        </button>
+
+        <button onclick="closeSwishModal()" class="btn btn-outline" style="margin-top: 10px; font-size: 0.9rem;">
+          Avbryt
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const extraSandwichCheckbox = document.getElementById('extraSandwich');
+    const breakdownText = document.getElementById('breakdownText');
+    const totalDisplay = document.getElementById('totalDisplay');
+    const btnAmount = document.getElementById('btnAmount');
+    const orderForm = document.getElementById('orderForm');
+    const swishModal = document.getElementById('swishModal');
+    const modalAmount = document.getElementById('modalAmount');
+    const simulateSwishBtn = document.getElementById('simulateSwishBtn');
+
+    let currentOrderId = null;
+    let pollInterval = null;
+
+    // Update prices when toggling sandwich
+    extraSandwichCheckbox.addEventListener('change', () => {
+      const hasExtra = extraSandwichCheckbox.checked;
+      const total = hasExtra ? 130 : 100;
+      totalDisplay.textContent = total + ' SEK';
+      btnAmount.textContent = total + ' SEK';
+      breakdownText.textContent = hasExtra 
+        ? '100 SEK (Inträde & Mat) + 30 SEK (Extra Smörgås)' 
+        : '100 SEK (Inträde & Mat)';
+    });
+
+    // Handle Form Submit -> Create Order & Swish Payment
+    orderForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const firstName = document.getElementById('firstName').value.trim();
+      const lastName = document.getElementById('lastName').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      const hasExtraSandwich = extraSandwichCheckbox.checked;
+
+      try {
+        const res = await fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ firstName, lastName, email, phone, hasExtraSandwich })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          alert('Fel: ' + (data.error || 'Kunde inte skapa beställning'));
+          return;
+        }
+
+        currentOrderId = data.orderId;
+        modalAmount.textContent = data.totalAmount;
+        swishModal.style.display = 'flex';
+
+        // Start polling for payment confirmation
+        startPolling(currentOrderId);
+
+      } catch (err) {
+        alert('Kunde inte kontakta servern: ' + err.message);
+      }
+    });
+
+    // Simulate Swish confirmation in Sandbox
+    simulateSwishBtn.addEventListener('click', async () => {
+      if (!currentOrderId) return;
+      simulateSwishBtn.disabled = true;
+      simulateSwishBtn.textContent = 'Bearbetar i Swish...';
+
+      try {
+        const res = await fetch(`/api/simulate?orderId=${currentOrderId}`, {
+          method: 'POST'
+        });
+        const data = await res.json();
+        if (data.success) {
+          onPaymentSuccess(data.ticket);
+        } else {
+          alert('Fel: ' + data.error);
+        }
+      } catch (err) {
+        alert('Fel: ' + err.message);
+      } finally {
+        simulateSwishBtn.disabled = false;
+        simulateSwishBtn.textContent = '⚡ Godkänn Betalning (Simulera Swish-app)';
+      }
+    });
+
+    function startPolling(orderId) {
+      if (pollInterval) clearInterval(pollInterval);
+      pollInterval = setInterval(async () => {
+        try {
+          const res = await fetch(`/api/orders?orderId=${orderId}`);
+          const data = await res.json();
+          if (data.order && data.order.status === 'PAID' && data.ticket) {
+            clearInterval(pollInterval);
+            onPaymentSuccess(data.ticket);
+          }
+        } catch (e) {
+          console.warn('Poll error:', e);
+        }
+      }, 2000);
+    }
+
+    function onPaymentSuccess(ticket) {
+      if (pollInterval) clearInterval(pollInterval);
+      swishModal.style.display = 'none';
+      document.getElementById('bookingSection').style.display = 'none';
+
+      // Populate Ticket View
+      document.getElementById('ticketHolderName').textContent = `${ticket.firstName} ${ticket.lastName}`;
+      document.getElementById('ticketIdTag').textContent = `Biljett: ${ticket.id} (${ticket.token})`;
+      document.getElementById('ticketQrImage').src = ticket.qrDataUrl;
+      document.getElementById('ticketAmountPaid').textContent = ticket.totalAmount;
+      
+      const includesHtml = ticket.hasExtraSandwich
+        ? '✔️ 1x Fullt Inträde & Varmrätt<br>🥪 <strong>1x Extra Smörgås</strong>'
+        : '✔️ 1x Fullt Inträde & Varmrätt';
+      document.getElementById('ticketIncludes').innerHTML = includesHtml;
+
+      document.getElementById('openTicketPageBtn').href = `/ticket.html?token=${ticket.token}`;
+      document.getElementById('successSection').style.display = 'block';
+    }
+
+    function closeSwishModal() {
+      if (pollInterval) clearInterval(pollInterval);
+      swishModal.style.display = 'none';
+    }
+
+    function resetOrderFlow() {
+      document.getElementById('orderForm').reset();
+      extraSandwichCheckbox.checked = false;
+      extraSandwichCheckbox.dispatchEvent(new Event('change'));
+      document.getElementById('successSection').style.display = 'none';
+      document.getElementById('bookingSection').style.display = 'block';
+    }
+  </script>
+</body>
+</html>

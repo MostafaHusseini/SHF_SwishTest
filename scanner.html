@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Personalscanner | QR Insläpp & Mat</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- HTML5 QR Code Scanner Library -->
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <style>
+    .mode-selector {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .mode-btn {
+      padding: 16px 12px;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      background: white;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s;
+    }
+    .mode-btn.active-entrance {
+      border-color: #0b5e9e;
+      background: #eff6ff;
+      color: #0b5e9e;
+      box-shadow: 0 4px 12px rgba(11, 94, 158, 0.15);
+    }
+    .mode-btn.active-food {
+      border-color: #ea580c;
+      background: #fff7ed;
+      color: #ea580c;
+      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.15);
+    }
+    #reader {
+      width: 100%;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px dashed #94a3b8;
+      background: #0f172a;
+    }
+    .scan-history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Navigation Bar -->
+    <nav class="nav-bar">
+      <a href="index.html" class="nav-link">🎟️ Boka Biljett</a>
+      <a href="scanner.html" class="nav-link active">📱 Personalscanner (QR)</a>
+      <a href="admin.html" class="nav-link">📊 Översikt & E-post</a>
+    </nav>
+
+    <!-- Header -->
+    <div style="margin-bottom: 16px;">
+      <h1 style="font-size: 1.6rem; font-weight: 800; color: #0f172a;">Personalscanner</h1>
+      <p style="color: #64748b; font-size: 0.95rem;">
+        Välj checkpoint och scanna gästens QR-kod med mobilkameran eller manuellt.
+      </p>
+    </div>
+
+    <!-- Mode Selector (Entrance vs Food) -->
+    <div class="mode-selector">
+      <button id="modeEntranceBtn" class="mode-btn active-entrance" onclick="setCheckpoint('entrance')">
+        <div style="font-size: 1.6rem; margin-bottom: 4px;">🚪</div>
+        <div>1. Entré (Insläpp)</div>
+        <small style="font-size: 0.75rem; font-weight: normal;">Scanna 1 gång vid ankomst</small>
+      </button>
+
+      <button id="modeFoodBtn" class="mode-btn" onclick="setCheckpoint('food')">
+        <div style="font-size: 1.6rem; margin-bottom: 4px;">🍽️</div>
+        <div>2. Mat & Kök</div>
+        <small style="font-size: 0.75rem; font-weight: normal;">Scanna vid matutlämning</small>
+      </button>
+    </div>
+
+    <!-- Active Station Banner -->
+    <div id="stationIndicator" style="background: #0b5e9e; color: white; padding: 10px 16px; border-radius: 10px; margin-bottom: 16px; font-weight: 700; font-size: 0.95rem; display: flex; justify-content: space-between; align-items: center;">
+      <span id="stationTitle">AKTIV STATION: ENTRÉ</span>
+      <span style="font-size: 0.8rem; opacity: 0.85;">Kameran redo</span>
+    </div>
+
+    <!-- Live Scan Result Alert (Dynamic Green / Vivid Red) -->
+    <div id="resultBox" style="display: none; margin-bottom: 20px;"></div>
+
+    <!-- Camera Scanner Box -->
+    <div class="card" style="padding: 16px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <strong style="color: #1e293b; font-size: 0.95rem;">📷 Live Kamerascanner</strong>
+        <button id="toggleCameraBtn" onclick="toggleCamera()" class="btn btn-outline" style="width: auto; padding: 6px 12px; font-size: 0.8rem;">
+          Starta Kamera
+        </button>
+      </div>
+
+      <div id="reader"></div>
+
+      <!-- Manual Input & Demo Quick Test -->
+      <div style="margin-top: 18px; border-top: 1px solid #e2e8f0; padding-top: 14px;">
+        <label for="manualToken" style="font-size: 0.85rem;">Eller ange Biljettkod / Token manuellt:</label>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="manualToken" placeholder="t.ex. TKT-XXXXXXXX eller T-1234">
+          <button onclick="handleManualScan()" class="btn btn-primary" style="width: auto; padding: 10px 18px;">
+            Verifiera
+          </button>
+        </div>
+
+        <!-- Quick-pick demo tickets -->
+        <div style="margin-top: 12px;">
+          <div style="font-size: 0.8rem; color: #64748b; margin-bottom: 6px;">Snabbval senast köpta biljetter för demo:</div>
+          <div id="quickTicketsList" style="display: flex; flex-wrap: wrap; gap: 6px;">
+            <span style="font-size: 0.8rem; color: #94a3b8;">Laddar biljetter...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Scans History -->
+    <div class="card">
+      <h3 style="font-size: 1rem; color: #334155; margin-bottom: 12px;">📋 Senaste Scanningsloggar</h3>
+      <div id="historyList">
+        <div style="color: #94a3b8; font-size: 0.85rem; text-align: center; padding: 12px;">Inga scanningar gjorda än denna session.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let currentCheckpoint = 'entrance';
+    let html5QrCode = null;
+    let cameraRunning = false;
+    let scanAudioContext = null;
+    let scanLock = false;
+
+    // Web Audio Synthesizer for Audio Feedback
+    function playSound(type) {
+      try {
+        if (!scanAudioContext) {
+          scanAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (scanAudioContext.state === 'suspended') {
+          scanAudioContext.resume();
+        }
+
+        const osc = scanAudioContext.createOscillator();
+        const gain = scanAudioContext.createGain();
+        osc.connect(gain);
+        gain.connect(scanAudioContext.destination);
+
+        const now = scanAudioContext.currentTime;
+
+        if (type === 'success') {
+          // Cheerful high double beep
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, now); // D5
+          osc.frequency.setValueAtTime(880.00, now + 0.1); // A5
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        } else if (type === 'alarm' || type === 'error') {
+          // Harsh low buzzing alarm
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.setValueAtTime(160, now + 0.15);
+          osc.frequency.setValueAtTime(220, now + 0.3);
+          gain.gain.setValueAtTime(0.35, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+          osc.start(now);
+          osc.stop(now + 0.5);
+        }
+      } catch (e) {
+        console.warn('Audio playback error:', e);
+      }
+    }
+
+    // Switch between Entrance and Food station
+    function setCheckpoint(station) {
+      currentCheckpoint = station;
+      const entranceBtn = document.getElementById('modeEntranceBtn');
+      const foodBtn = document.getElementById('modeFoodBtn');
+      const stationIndicator = document.getElementById('stationIndicator');
+      const stationTitle = document.getElementById('stationTitle');
+
+      if (station === 'entrance') {
+        entranceBtn.className = 'mode-btn active-entrance';
+        foodBtn.className = 'mode-btn';
+        stationIndicator.style.background = '#0b5e9e';
+        stationTitle.textContent = 'AKTIV STATION: ENTRÉ (INSLÄPP)';
+      } else {
+        entranceBtn.className = 'mode-btn';
+        foodBtn.className = 'mode-btn active-food';
+        stationIndicator.style.background = '#ea580c';
+        stationTitle.textContent = 'AKTIV STATION: MATUTLÄMNING & KÖK';
+      }
+
+      document.getElementById('resultBox').style.display = 'none';
+    }
+
+    // Process scanned token
+    async function verifyToken(token) {
+      if (scanLock) return;
+      scanLock = true;
+
+      try {
+        const res = await fetch('/api/scan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            token,
+            checkpoint: currentCheckpoint,
+            staffName: currentCheckpoint === 'entrance' ? 'Entrépersonal' : 'Kökspersonal'
+          })
+        });
+
+        const data = await res.json();
+        renderResult(data);
+        loadQuickTickets(); // Refresh quick picker list
+      } catch (err) {
+        alert('Kommunikationsfel med servern: ' + err.message);
+      } finally {
+        setTimeout(() => {
+          scanLock = false;
+        }, 1500); // 1.5s debounce to avoid double scans
+      }
+    }
+
+    // Render Green or Vivid Red result alert
+    function renderResult(data) {
+      const resultBox = document.getElementById('resultBox');
+      playSound(data.sound || (data.color === 'red' ? 'alarm' : 'success'));
+
+      if (data.color === 'green') {
+        // SUCCESS (Approved)
+        let extraFoodInfo = '';
+        if (currentCheckpoint === 'food') {
+          if (data.hasExtraSandwich) {
+            extraFoodInfo = `
+              <div style="background: #fef08a; border: 2px solid #ca8a04; color: #854d0e; padding: 12px; border-radius: 10px; margin-top: 10px; font-weight: 800; font-size: 1.1rem;">
+                🥪 EXTRA SMÖRGÅS SKA GES! (+30 SEK betald)
+              </div>
+            `;
+          } else {
+            extraFoodInfo = `
+              <div style="background: #dcfce7; color: #166534; padding: 10px; border-radius: 10px; margin-top: 10px; font-weight: 600;">
+                🍲 1x Standard Varmrätt (Ingen extra smörgås)
+              </div>
+            `;
+          }
+        }
+
+        resultBox.innerHTML = `
+          <div class="scan-alert green">
+            <span class="alert-badge green">GODKÄND</span>
+            <div class="alert-title">${data.title}</div>
+            <div style="font-size: 1.1rem; font-weight: 700; margin: 6px 0;">${data.ticket?.name || ''}</div>
+            <div style="font-size: 0.95rem;">${data.message}</div>
+            ${extraFoodInfo}
+          </div>
+        `;
+      } else {
+        // RED ALERT ("OPS! If the stuff scans code once again it shall be red so they know that they've already got their food.")
+        resultBox.innerHTML = `
+          <div class="scan-alert red" style="background: #fef2f2; border: 4px solid #ef4444;">
+            <span class="alert-badge red" style="font-size: 1rem; padding: 6px 16px;">STOPP / NEKAD</span>
+            <div class="alert-title" style="color: #991b1b; font-size: 1.6rem; margin-top: 6px;">${data.title}</div>
+            <div style="font-size: 1.15rem; font-weight: 800; color: #b91c1c; margin: 8px 0;">
+              ${data.ticket?.name || ''}
+            </div>
+            <div style="font-size: 1rem; font-weight: 600; color: #7f1d1d;">${data.message}</div>
+            <div style="margin-top: 10px; font-size: 0.85rem; color: #991b1b;">
+              Status loggad i systemet.
+            </div>
+          </div>
+        `;
+      }
+
+      resultBox.style.display = 'block';
+      resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      addHistoryItem(data);
+    }
+
+    function addHistoryItem(data) {
+      const historyList = document.getElementById('historyList');
+      if (historyList.innerHTML.includes('Inga scanningar')) {
+        historyList.innerHTML = '';
+      }
+
+      const time = new Date().toLocaleTimeString('sv-SE');
+      const isOk = data.color === 'green';
+      const item = document.createElement('div');
+      item.className = 'scan-history-item';
+      item.style.background = isOk ? '#ecfdf5' : '#fef2f2';
+      item.style.border = isOk ? '1px solid #10b981' : '1px solid #ef4444';
+
+      item.innerHTML = `
+        <div>
+          <strong>${data.ticket?.name || 'Okänd'}</strong> (${currentCheckpoint === 'entrance' ? 'Entré' : 'Mat'})
+          <div style="color: #64748b; font-size: 0.75rem;">${data.title}</div>
+        </div>
+        <div style="font-weight: 700; color: ${isOk ? '#059669' : '#dc2626'};">${time}</div>
+      `;
+      historyList.prepend(item);
+    }
+
+    // Manual Input Scan
+    function handleManualScan() {
+      const val = document.getElementById('manualToken').value.trim();
+      if (!val) {
+        alert('Vänligen ange en biljettkod.');
+        return;
+      }
+      verifyToken(val);
+      document.getElementById('manualToken').value = '';
+    }
+
+    // Camera Management
+    async function toggleCamera() {
+      const btn = document.getElementById('toggleCameraBtn');
+      if (cameraRunning) {
+        await stopCamera();
+        btn.textContent = 'Starta Kamera';
+      } else {
+        await startCamera();
+        btn.textContent = 'Stoppa Kamera';
+      }
+    }
+
+    async function startCamera() {
+      try {
+        if (!html5QrCode) {
+          html5QrCode = new Html5Qrcode("reader");
+        }
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          {
+            fps: 10,
+            qrbox: { width: 250, height: 250 }
+          },
+          (decodedText) => {
+            console.log('Scanned QR:', decodedText);
+            verifyToken(decodedText);
+          },
+          (error) => {
+            // normal per-frame scan failure
+          }
+        );
+        cameraRunning = true;
+      } catch (err) {
+        alert('Kunde inte starta kameran: ' + err.message + '\nDu kan använda manuell kodinmatning istället.');
+        cameraRunning = false;
+      }
+    }
+
+    async function stopCamera() {
+      if (html5QrCode && cameraRunning) {
+        await html5QrCode.stop();
+        cameraRunning = false;
+      }
+    }
+
+    // Fetch Recent Tickets for 1-Click Quick Demo
+    async function loadQuickTickets() {
+      try {
+        const res = await fetch('/api/admin');
+        const data = await res.json();
+        const container = document.getElementById('quickTicketsList');
+
+        if (!data.tickets || data.tickets.length === 0) {
+          container.innerHTML = '<span style="font-size: 0.8rem; color: #94a3b8;">Inga köpta biljetter än. Boka en biljett först!</span>';
+          return;
+        }
+
+        container.innerHTML = '';
+        data.tickets.slice(-4).reverse().forEach(t => {
+          const btn = document.createElement('button');
+          btn.className = 'btn btn-outline';
+          btn.style.width = 'auto';
+          btn.style.padding = '4px 10px';
+          btn.style.fontSize = '0.75rem';
+          btn.style.background = '#f8fafc';
+          
+          let statusEmoji = '';
+          if (t.entered) statusEmoji += '🚪✓ ';
+          if (t.foodClaimed) statusEmoji += '🍽️✓ ';
+          if (t.hasExtraSandwich) statusEmoji += '🥪 ';
+
+          btn.innerHTML = `${statusEmoji} ${t.firstName} (${t.id})`;
+          btn.onclick = () => {
+            document.getElementById('manualToken').value = t.token;
+            verifyToken(t.token);
+          };
+          container.appendChild(btn);
+        });
+      } catch (e) {
+        console.warn('Could not load quick tickets:', e);
+      }
+    }
+
+    loadQuickTickets();
+  </script>
+</body>
+</html>
