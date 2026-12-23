@@ -1,5 +1,143 @@
 {
-  "orders": [],
-  "tickets": [],
-  "scanLogs": []
+  "orders": [
+    {
+      "id": "ord_123",
+      "name": "Mostafa Test",
+      "amount": 100,
+      "status": "PAID"
+    },
+    {
+      "orderId": "ORD-123",
+      "firstName": "Mostafa",
+      "id": "ORD-123"
+    },
+    {
+      "id": "ORD-1",
+      "firstName": "Test"
+    },
+    {
+      "id": "ORD-123456",
+      "firstName": "Test",
+      "lastName": "Person",
+      "email": "test@example.com",
+      "phone": "0701234567",
+      "hasExtraSandwich": true,
+      "basePrice": 100,
+      "extraPrice": 30,
+      "totalAmount": 130,
+      "status": "PAID",
+      "createdAt": "2026-12-23T12:55:59.260Z",
+      "paidAt": "2026-12-23T12:55:59.262Z"
+    },
+    {
+      "id": "ORD-TEST99",
+      "firstName": "Kalle",
+      "lastName": "Anka",
+      "email": "kalle@ankeborg.se",
+      "phone": "0701112233",
+      "hasExtraSandwich": true,
+      "totalAmount": 130,
+      "status": "PAID",
+      "createdAt": "2026-12-23T13:10:11.135Z",
+      "paidAt": "2026-12-23T13:10:11.136Z"
+    },
+    {
+      "id": "ORD-987654",
+      "firstName": "Sofia",
+      "lastName": "Karlsson",
+      "email": "sofia@example.se",
+      "phone": "0709876543",
+      "hasExtraSandwich": true,
+      "totalAmount": 130,
+      "status": "PAID",
+      "createdAt": "2026-12-23T13:11:15.092Z",
+      "paidAt": "2026-12-23T13:11:15.093Z"
+    }
+  ],
+  "tickets": [
+    {
+      "id": "tkt_123",
+      "name": "Mostafa Test",
+      "token": "TKT_123",
+      "entered": false,
+      "foodClaimed": false
+    },
+    {
+      "ticketId": "T-8680",
+      "token": "TKT_T-8680_xyz",
+      "orderId": "ORD-123",
+      "firstName": "Mostafa",
+      "lastName": "Husseini",
+      "email": "test@example.com",
+      "hasExtraSandwich": true,
+      "totalAmount": 130,
+      "entered": false,
+      "foodClaimed": false,
+      "createdAt": "2026-12-23T13:10:32.088Z",
+      "id": "T-8680",
+      "qrDataUrl": "https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=TKT_T-8680_xyz"
+    },
+    {
+      "id": "T-1",
+      "firstName": "Test",
+      "token": "TKT-1"
+    },
+    {
+      "id": "T-6083",
+      "token": "TKT_T-6083_eyJpZCI6IlQtNjA4MyIsIm9pZCI6Ik9SRC0xMjM0NTYiLCJmbiI6IlRlc3QiLCJsbiI6IlBlcnNvbiIsImVtIjoidGVzdEBleGFtcGxlLmNvbSIsInBoIjoiMDcwMTIzNDU2NyIsImV4IjoxLCJhbXQiOjEzMCwidHMiOjE3OTgwMzA1NTkyNjJ9",
+      "orderId": "ORD-123456",
+      "firstName": "Test",
+      "lastName": "Person",
+      "email": "test@example.com",
+      "phone": "0701234567",
+      "hasExtraSandwich": true,
+      "totalAmount": 130,
+      "entered": false,
+      "enteredAt": null,
+      "foodClaimed": false,
+      "foodClaimedAt": null,
+      "qrDataUrl": "https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=TKT_T-6083_eyJpZCI6IlQtNjA4MyIsIm9pZCI6Ik9SRC0xMjM0NTYiLCJmbiI6IlRlc3QiLCJsbiI6IlBlcnNvbiIsImVtIjoidGVzdEBleGFtcGxlLmNvbSIsInBoIjoiMDcwMTIzNDU2NyIsImV4IjoxLCJhbXQiOjEzMCwidHMiOjE3OTgwMzA1NTkyNjJ9",
+      "createdAt": "2026-12-23T12:55:59.262Z"
+    },
+    {
+      "id": "T-1365",
+      "token": "TKT_T-1365_eyJpZCI6IlQtMTM2NSIsIm9pZCI6Ik9SRC05ODc2NTQiLCJmbiI6IlNvZmlhIiwibG4iOiJLYXJsc3NvbiIsImVtIjoic29maWFAZXhhbXBsZS5zZSIsInBoIjoiMDcwOTg3NjU0MyIsImV4IjoxLCJhbXQiOjEzMCwidHMiOjE3OTgwMzE0NzUwOTR9",
+      "orderId": "ORD-987654",
+      "firstName": "Sofia",
+      "lastName": "Karlsson",
+      "email": "sofia@example.se",
+      "phone": "0709876543",
+      "hasExtraSandwich": true,
+      "totalAmount": 130,
+      "entered": false,
+      "enteredAt": null,
+      "foodClaimed": false,
+      "foodClaimedAt": null,
+      "qrDataUrl": "https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=TKT_T-1365_eyJpZCI6IlQtMTM2NSIsIm9pZCI6Ik9SRC05ODc2NTQiLCJmbiI6IlNvZmlhIiwibG4iOiJLYXJsc3NvbiIsImVtIjoic29maWFAZXhhbXBsZS5zZSIsInBoIjoiMDcwOTg3NjU0MyIsImV4IjoxLCJhbXQiOjEzMCwidHMiOjE3OTgwMzE0NzUwOTR9",
+      "createdAt": "2026-12-23T13:11:15.094Z"
+    },
+    {
+      "id": "T-9999",
+      "token": "TKT_TEST_TOKEN_9999",
+      "orderId": "ORD-9999",
+      "firstName": "Test",
+      "lastName": "Gäst",
+      "email": "test@example.com",
+      "phone": "0701234567",
+      "hasExtraSandwich": true,
+      "totalAmount": 130,
+      "entered": true,
+      "enteredAt": "2026-12-23T13:15:37.348Z",
+      "foodClaimed": false,
+      "foodClaimedAt": null,
+      "qrDataUrl": "https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=TKT_TEST_TOKEN_9999",
+      "createdAt": "2026-12-23T13:15:37.349Z"
+    }
+  ],
+  "scanLogs": [
+    {
+      "checkpoint": "entrance",
+      "timestamp": "2026"
+    }
+  ]
 }

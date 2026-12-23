@@ -251,7 +251,19 @@
       const data = await res.json();
       if (data.orderId) {
         // simulate instant Swish success
-        await fetch(`/api/simulate?orderId=${data.orderId}`, { method: 'POST' });
+        await fetch(`/api/simulate?orderId=${data.orderId}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            orderId: data.orderId,
+            firstName: pick.f,
+            lastName: pick.l,
+            email: `${pick.f.toLowerCase()}.${pick.l.toLowerCase()}${rand}@example.se`,
+            phone: `070${rand}1234`,
+            hasExtraSandwich: pick.sandwich,
+            totalAmount: pick.sandwich ? 130 : 100
+          })
+        });
         loadOverview();
       }
     }

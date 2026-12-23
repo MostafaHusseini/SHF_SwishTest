@@ -11,21 +11,6 @@ module.exports = async (req, res) => {
 
   await store.syncFromCloud();
 
-  let debugInfo = {};
-  try {
-    const cloudRes = await fetch('https://api.restful-api.dev/objects/ff808181a2289a8e01a2a2f071756f2b', {
-      headers: { 'Accept': 'application/json', 'User-Agent': 'Mozilla/5.0' }
-    });
-    const cloudText = await cloudRes.text();
-    debugInfo = {
-      status: cloudRes.status,
-      cloudId: process.env.CLOUD_STORE_ID || 'ff808181a2289a8e01a2a2f071756f2b',
-      textPreview: cloudText.slice(0, 200)
-    };
-  } catch (e) {
-    debugInfo = { error: e.message };
-  }
-
   // GET: Overview data
   if (req.method === 'GET') {
     const tickets = store.getAllTickets();
@@ -37,8 +22,15 @@ module.exports = async (req, res) => {
     const totalExtraSandwiches = tickets.filter(t => t.hasExtraSandwich).length;
     const totalRevenue = tickets.reduce((sum, t) => sum + (t.totalAmount || 0), 0);
 
+    const emails = tickets.map(t => ({
+      recipientName: `${t.firstName} ${t.lastName}`,
+      to: t.email,
+      subject: `Bokningsbekräftelse & Biljett: Föreningens Festkväll (${t.id})`,
+      sentAt: t.createdAt,
+      text: `Hej ${t.firstName}!\n\nTack för din betalning via Swish på ${t.totalAmount} SEK.\nDin biljett är nu bekräftad!\n\nBiljett-ID: ${t.id}\nMatval: 1x Varmrätt${t.hasExtraSandwich ? ' + 1x Extra Smörgås (30 kr)' : ''}\n\nVisa upp din QR-kod vid ankomst:\nhttps://shfswishtest.vercel.app/ticket.html?token=${t.token}\n\nVarmt välkommen!`
+    }));
+
     return res.status(200).json({
-      debug: debugInfo,
       stats: {
         totalTickets,
         totalEntered,
@@ -47,14 +39,15 @@ module.exports = async (req, res) => {
         totalRevenue
       },
       tickets,
+      emails,
       logs: logs.slice(-20).reverse()
     });
   }
 
   // POST: Reset demo data
   if (req.method === 'POST') {
-    store.reset();
-    await store.saveToCloud();
+    const emptyData = store.reset();
+    await store.saveToCloud(emptyData);
     return res.status(200).json({ success: true, message: 'Demodata har återställts.' });
   }
 
