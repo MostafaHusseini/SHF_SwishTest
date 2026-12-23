@@ -10,7 +10,5 @@
   "author": "",
   "license": "ISC",
   "type": "commonjs",
-  "dependencies": {
-    "qrcode": "^1.5.4"
-  }
+  "dependencies": {}
 }
