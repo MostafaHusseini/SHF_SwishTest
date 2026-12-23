@@ -183,6 +183,7 @@
     const simulateSwishBtn = document.getElementById('simulateSwishBtn');
 
     let currentOrderId = null;
+    let currentOrderData = null;
     let pollInterval = null;
 
     // Update prices when toggling sandwich
@@ -220,6 +221,15 @@
         }
 
         currentOrderId = data.orderId;
+        currentOrderData = {
+          orderId: data.orderId,
+          firstName,
+          lastName,
+          email,
+          phone,
+          hasExtraSandwich,
+          totalAmount: data.totalAmount
+        };
         modalAmount.textContent = data.totalAmount;
         swishModal.style.display = 'flex';
 
@@ -238,14 +248,16 @@
       simulateSwishBtn.textContent = 'Bearbetar i Swish...';
 
       try {
-        const res = await fetch(`/api/simulate?orderId=${currentOrderId}`, {
-          method: 'POST'
+        const res = await fetch(`/api/simulate?orderId=${encodeURIComponent(currentOrderId)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(currentOrderData || { orderId: currentOrderId })
         });
         const data = await res.json();
-        if (data.success) {
+        if (data.success && data.ticket) {
           onPaymentSuccess(data.ticket);
         } else {
-          alert('Fel: ' + data.error);
+          alert('Fel: ' + (data.error || 'Kunde inte slutföra betalningen.'));
         }
       } catch (err) {
         alert('Fel: ' + err.message);

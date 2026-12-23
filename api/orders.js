@@ -40,6 +40,8 @@ module.exports = async (req, res) => {
     return res.status(200).end();
   }
 
+  await store.syncFromCloud();
+
   const query = parseQuery(req);
   const body = parseBody(req);
 
@@ -104,6 +106,8 @@ module.exports = async (req, res) => {
         swishMode: swishRes.mode,
         payeeAlias: swishRes.payeeAlias
       });
+
+      await store.saveToCloud();
 
       return res.status(200).json({
         success: true,

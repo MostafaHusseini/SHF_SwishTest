@@ -171,16 +171,19 @@
           gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
           osc.start(now);
           osc.stop(now + 0.3);
-        } else if (type === 'alarm' || type === 'error') {
-          // Harsh low buzzing alarm
+        } else {
+          // Harsh low buzzing alarm for all alerts/warnings
           osc.type = 'sawtooth';
           osc.frequency.setValueAtTime(220, now);
-          osc.frequency.setValueAtTime(160, now + 0.15);
+          osc.frequency.setValueAtTime(140, now + 0.15);
           osc.frequency.setValueAtTime(220, now + 0.3);
-          gain.gain.setValueAtTime(0.35, now);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+          gain.gain.setValueAtTime(0.4, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.55);
           osc.start(now);
-          osc.stop(now + 0.5);
+          osc.stop(now + 0.55);
+          if (navigator.vibrate) {
+            try { navigator.vibrate([250, 100, 250]); } catch (ve) {}
+          }
         }
       } catch (e) {
         console.warn('Audio playback error:', e);

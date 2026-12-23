@@ -26,6 +26,7 @@ module.exports = async (req, res) => {
   }
 
   try {
+    await store.syncFromCloud();
     const body = parseBody(req);
     const { token, checkpoint, staffName } = body;
 
@@ -116,6 +117,7 @@ module.exports = async (req, res) => {
         timestamp: new Date().toISOString()
       };
       store.addScanLog(logEntry);
+      await store.saveToCloud();
 
       return res.status(200).json({
         success: true,
@@ -180,6 +182,7 @@ module.exports = async (req, res) => {
         timestamp: new Date().toISOString()
       };
       store.addScanLog(logEntry);
+      await store.saveToCloud();
 
       return res.status(200).json({
         success: true,

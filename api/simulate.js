@@ -44,21 +44,43 @@ module.exports = async (req, res) => {
   }
 
   try {
+    await store.syncFromCloud();
+
     const query = parseQuery(req);
     const body = parseBody(req);
-    const orderId = query.orderId || body.orderId;
+    const orderId = query.orderId || body.orderId || ('ORD-' + Math.floor(100000 + Math.random() * 900000));
 
-    if (!orderId) {
-      return res.status(400).json({ error: 'orderId saknas' });
-    }
-
-    const order = store.getOrder(orderId);
+    let order = store.getOrder(orderId);
     if (!order) {
-      return res.status(404).json({ error: 'Beställningen hittades inte' });
+      // Reconstruct order from submitted body or fallbacks
+      const firstName = (body.firstName || 'Deltagare').trim();
+      const lastName = (body.lastName || '').trim();
+      const email = (body.email || 'kontakt@foreningen.se').trim();
+      const phone = (body.phone || '').trim();
+      const hasExtraSandwich = Boolean(body.hasExtraSandwich);
+      const totalAmount = Number(body.totalAmount) || (hasExtraSandwich ? 130 : 100);
+
+      order = {
+        id: orderId,
+        firstName,
+        lastName,
+        email,
+        phone,
+        hasExtraSandwich,
+        basePrice: 100,
+        extraPrice: hasExtraSandwich ? 30 : 0,
+        totalAmount,
+        status: 'PENDING_PAYMENT',
+        createdAt: new Date().toISOString()
+      };
+      store.createOrder(order);
     }
 
     // Finalize payment and generate ticket
     const ticket = await finalizePaidOrder(order, getBaseUrl(req));
+
+    // Persist to cloud store
+    await store.saveToCloud();
 
     return res.status(200).json({
       success: true,

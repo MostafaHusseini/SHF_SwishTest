@@ -23,6 +23,8 @@ module.exports = async (req, res) => {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  await store.syncFromCloud();
+
   const query = parseQuery(req);
   const token = query.token;
   const id = query.id;

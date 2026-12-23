@@ -9,6 +9,8 @@ module.exports = async (req, res) => {
     return res.status(200).end();
   }
 
+  await store.syncFromCloud();
+
   // GET: Overview data
   if (req.method === 'GET') {
     const tickets = store.getAllTickets();
@@ -36,6 +38,7 @@ module.exports = async (req, res) => {
   // POST: Reset demo data
   if (req.method === 'POST') {
     store.reset();
+    await store.saveToCloud();
     return res.status(200).json({ success: true, message: 'Demodata har återställts.' });
   }
 
