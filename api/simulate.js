@@ -1,12 +1,4 @@
 const store = require('../lib/store');
-const { finalizePaidOrder } = require('../lib/swish');
-
-function getBaseUrl(req) {
-  const headers = req.headers || {};
-  const protocol = headers['x-forwarded-proto'] || 'https';
-  const host = headers['x-forwarded-host'] || headers.host || 'shf-swish-test.vercel.app';
-  return `${protocol}://${host}`;
-}
 
 function parseQuery(req) {
   if (req.query && typeof req.query === 'object') return req.query;
@@ -77,7 +69,7 @@ module.exports = async (req, res) => {
     }
 
     // Finalize payment and generate ticket
-    const ticket = await finalizePaidOrder(order, getBaseUrl(req));
+    const ticket = store.finalizePaidOrder(order);
 
     // Persist to cloud store
     await store.saveToCloud();

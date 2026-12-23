@@ -1,12 +1,4 @@
 const store = require('../lib/store');
-const { createPaymentRequest } = require('../lib/swish');
-
-function getBaseUrl(req) {
-  const headers = req.headers || {};
-  const protocol = headers['x-forwarded-proto'] || 'https';
-  const host = headers['x-forwarded-host'] || headers.host || 'shf-swish-test.vercel.app';
-  return `${protocol}://${host}`;
-}
 
 function parseQuery(req) {
   if (req.query && typeof req.query === 'object') return req.query;
@@ -92,13 +84,11 @@ module.exports = async (req, res) => {
 
       store.createOrder(order);
 
-      const callbackUrl = `${getBaseUrl(req)}/api/swish-callback`;
-      const swishRes = await createPaymentRequest({
+      const swishRes = store.createPaymentRequest({
         orderId,
         amount: totalAmount,
         payerAlias: phone,
-        message: `Förening Biljett (${orderId})`,
-        callbackUrl
+        message: `Förening Biljett (${orderId})`
       });
 
       store.updateOrder(orderId, {
