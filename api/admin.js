@@ -11,6 +11,21 @@ module.exports = async (req, res) => {
 
   await store.syncFromCloud();
 
+  let debugInfo = {};
+  try {
+    const cloudRes = await fetch('https://api.restful-api.dev/objects/ff808181a2289a8e01a2a2f071756f2b', {
+      headers: { 'Accept': 'application/json', 'User-Agent': 'Mozilla/5.0' }
+    });
+    const cloudText = await cloudRes.text();
+    debugInfo = {
+      status: cloudRes.status,
+      cloudId: process.env.CLOUD_STORE_ID || 'ff808181a2289a8e01a2a2f071756f2b',
+      textPreview: cloudText.slice(0, 200)
+    };
+  } catch (e) {
+    debugInfo = { error: e.message };
+  }
+
   // GET: Overview data
   if (req.method === 'GET') {
     const tickets = store.getAllTickets();
@@ -23,6 +38,7 @@ module.exports = async (req, res) => {
     const totalRevenue = tickets.reduce((sum, t) => sum + (t.totalAmount || 0), 0);
 
     return res.status(200).json({
+      debug: debugInfo,
       stats: {
         totalTickets,
         totalEntered,
