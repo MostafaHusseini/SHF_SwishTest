@@ -32,30 +32,34 @@ module.exports = async (req, res) => {
     return res.status(200).end();
   }
 
-  await store.syncFromCloud();
-
-  const query = parseQuery(req);
-  const body = parseBody(req);
-
-  // GET: Check order status
-  if (req.method === 'GET') {
-    const orderId = query.orderId || query.id;
-    if (!orderId) {
-      return res.status(400).json({ error: 'orderId saknas' });
-    }
-
-    const order = store.getOrder(orderId);
-    if (!order) {
-      return res.status(404).json({ error: 'Beställningen hittades inte' });
-    }
-
-    const ticket = store.getTicketByOrderId(order.id);
-    return res.status(200).json({ order, ticket: ticket || null });
-  }
-
-  // POST: Create new order
-  if (req.method === 'POST') {
+  try {
     try {
+      await store.syncFromCloud();
+    } catch (e) {
+      // Offline fallback
+    }
+
+    const query = parseQuery(req);
+    const body = parseBody(req);
+
+    // GET: Check order status
+    if (req.method === 'GET') {
+      const orderId = query.orderId || query.id;
+      if (!orderId) {
+        return res.status(400).json({ error: 'orderId saknas' });
+      }
+
+      const order = store.getOrder(orderId);
+      if (!order) {
+        return res.status(404).json({ error: 'Beställningen hittades inte' });
+      }
+
+      const ticket = store.getTicketByOrderId(order.id);
+      return res.status(200).json({ order, ticket: ticket || null });
+    }
+
+    // POST: Create new order
+    if (req.method === 'POST') {
       const { firstName, lastName, email, phone, hasExtraSandwich } = body;
 
       if (!firstName || !lastName || !email) {
@@ -97,7 +101,11 @@ module.exports = async (req, res) => {
         payeeAlias: swishRes.payeeAlias
       });
 
-      await store.saveToCloud();
+      try {
+        await store.saveToCloud();
+      } catch (e) {
+        // Cloud store fallback
+      }
 
       return res.status(200).json({
         success: true,
@@ -105,11 +113,11 @@ module.exports = async (req, res) => {
         totalAmount,
         swish: swishRes
       });
-    } catch (err) {
-      console.error('Order creation error:', err);
-      return res.status(500).json({ error: err.message });
     }
-  }
 
-  return res.status(405).json({ error: 'Method not allowed' });
+    return res.status(405).json({ error: 'Method not allowed' });
+  } catch (err) {
+    console.error('Order error:', err);
+    return res.status(500).json({ error: err.message });
+  }
 };

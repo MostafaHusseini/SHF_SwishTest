@@ -28,7 +28,8 @@ module.exports = async (req, res) => {
   try {
     await store.syncFromCloud();
     const body = parseBody(req);
-    const { token, checkpoint, staffName } = body;
+    const { token, staffName } = body;
+    const checkpoint = body.checkpoint || body.station;
 
     if (!token) {
       return res.status(400).json({ error: 'Ingen QR-kod angiven.' });
@@ -126,6 +127,7 @@ module.exports = async (req, res) => {
         sound: 'success',
         title: 'GODKÄND - VÄLKOMMEN IN!',
         message: `${ticket.firstName} ${ticket.lastName}`,
+        hasExtraSandwich: ticket.hasExtraSandwich,
         ticket: {
           id: ticket.id,
           name: `${ticket.firstName} ${ticket.lastName}`,
@@ -191,6 +193,7 @@ module.exports = async (req, res) => {
         sound: 'success',
         title: 'MATUTLÄMNING GODKÄND! 🍽️',
         message: `${ticket.firstName} ${ticket.lastName}`,
+        hasExtraSandwich: ticket.hasExtraSandwich,
         foodSummary: `1x Varmrätt / Standardmat${ticket.hasExtraSandwich ? ' + 1x EXTRA SMÖRGÅS 🥪' : ''}`,
         foodDetails: {
           standardMeal: '1x Varmrätt / Standardmat',

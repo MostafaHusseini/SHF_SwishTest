@@ -250,7 +250,8 @@
         // SUCCESS (Approved)
         let extraFoodInfo = '';
         if (currentCheckpoint === 'food') {
-          if (data.hasExtraSandwich) {
+          const hasSandwich = Boolean(data.hasExtraSandwich || (data.ticket && data.ticket.hasExtraSandwich));
+          if (hasSandwich) {
             extraFoodInfo = `
               <div style="background: #fef08a; border: 2px solid #ca8a04; color: #854d0e; padding: 12px; border-radius: 10px; margin-top: 10px; font-weight: 800; font-size: 1.1rem;">
                 🥪 EXTRA SMÖRGÅS SKA GES! (+30 SEK betald)

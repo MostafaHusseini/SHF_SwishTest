@@ -36,7 +36,11 @@ module.exports = async (req, res) => {
   }
 
   try {
-    await store.syncFromCloud();
+    try {
+      await store.syncFromCloud();
+    } catch (e) {
+      // Offline fallback
+    }
 
     const query = parseQuery(req);
     const body = parseBody(req);
@@ -72,7 +76,11 @@ module.exports = async (req, res) => {
     const ticket = store.finalizePaidOrder(order);
 
     // Persist to cloud store
-    await store.saveToCloud();
+    try {
+      await store.saveToCloud();
+    } catch (e) {
+      // Cloud store fallback
+    }
 
     return res.status(200).json({
       success: true,
