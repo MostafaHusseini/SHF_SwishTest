@@ -37,12 +37,14 @@ body {
 
 /* Header & Event Banner */
 .event-header {
-  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.88) 0%, rgba(15, 23, 42, 0.6) 55%, rgba(15, 23, 42, 0.2) 100%), url('nowruz-header.jpg') right center / cover no-repeat;
   color: white;
   border-radius: 16px;
-  padding: 32px 24px;
+  padding: 36px 26px;
   margin-bottom: 24px;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
 }
 
 .event-badge {
@@ -68,9 +70,10 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  color: #94a3b8;
+  color: #e2e8f0;
   font-size: 0.95rem;
   margin-top: 14px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 
 .meta-item {
